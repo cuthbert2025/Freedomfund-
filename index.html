@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zambia Investment Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-success: #EAF3DE;
+    --bg-danger: #FCEBEB;
+    --bg-info: #E6F1FB;
+    --bg-warning: #FAEEDA;
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-success: #27500A;
+    --text-danger: #791F1F;
+    --text-info: #0C447C;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #3266ad;
+    --green: #1D9E75;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-primary: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-success: #173404;
+      --bg-danger: #501313;
+      --bg-info: #042C53;
+      --bg-warning: #412402;
+      --text-primary: #f0ede8;
+      --text-secondary: #a0a09a;
+      --text-success: #C0DD97;
+      --text-danger: #F09595;
+      --text-info: #B5D4F4;
+      --border: rgba(255,255,255,0.12);
+      --border-md: rgba(255,255,255,0.22);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-secondary); color: var(--text-primary); min-height: 100vh; }
+  .app-wrap { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: .25rem; }
+  .app-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.5rem; }
+  .tabs { display: flex; gap: 2px; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .tab { padding: 7px 14px; font-size: 13px; cursor: pointer; border: none; background: none; color: var(--text-secondary); border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--blue); font-weight: 500; }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 1.25rem; }
+  .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: .75rem 1rem; }
+  .metric-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+  .metric-value { font-size: 18px; font-weight: 500; }
+  .metric-sub { font-size: 11px; margin-top: 2px; }
+  .card { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: .875rem 1.125rem; margin-bottom: .875rem; }
+  .card-title { font-size: 11px; font-weight: 500; color: var(--text-secondary); margin-bottom: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .row:last-child { border-bottom: none; }
+  .rl { color: var(--text-secondary); }
+  .rv { font-weight: 500; }
+  .pg-wrap { margin-bottom: .875rem; }
+  .pg-lbl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .pg-bg { background: var(--border); border-radius: 99px; height: 7px; overflow: hidden; }
+  .pg-fill { height: 100%; border-radius: 99px; transition: width .4s; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: .875rem; }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } .dash-grid { grid-template-columns: 1fr !important; } }
+  .fg { display: flex; flex-direction: column; gap: 3px; }
+  label { font-size: 11px; color: var(--text-secondary); }
+  input, select { font-size: 13px; padding: 7px 10px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); width: 100%; outline: none; transition: border-color .15s; }
+  input:focus, select:focus { border-color: var(--blue); }
+  .btn { padding: 7px 16px; border-radius: var(--radius-md); font-size: 13px; cursor: pointer; border: 0.5px solid var(--border-md); background: var(--bg-primary); color: var(--text-primary); font-weight: 500; transition: background .15s; }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn-p { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-p:hover { background: #2756a0; }
+  .btn-danger { color: var(--text-danger); border-color: var(--text-danger); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .p-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .p-row:last-child { border-bottom: none; }
+  .dchip { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 2px 7px; font-size: 11px; color: var(--text-secondary); }
+  .sh { font-size: 14px; font-weight: 500; margin-bottom: .75rem; }
+  .tog-wrap { display: flex; gap: 4px; margin-bottom: .75rem; }
+  .tog { padding: 4px 12px; border-radius: 99px; font-size: 12px; cursor: pointer; border: 0.5px solid var(--border-md); background: var(--bg-primary); color: var(--text-secondary); }
+  .tog.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); }
+  .leg-sq { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .leg-dash { width: 16px; height: 2px; display: inline-block; border-top: 2px dashed var(--green); }
+  .ahead { color: var(--text-success); }
+  .behind { color: var(--text-danger); }
+  .remove-btn { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--text-secondary); padding: 0 4px; }
+  .remove-btn:hover { color: var(--text-danger); }
+  .note { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <h1>Zambia Investment Tracker</h1>
+  <p class="app-sub">Bonds, LuSE stocks, goals &amp; financial independence — all in ZMW</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="tab" onclick="showPage('bonds',this)">Bonds</button>
+    <button class="tab" onclick="showPage('stocks',this)">LuSE Stocks</button>
+    <button class="tab" onclick="showPage('goals',this)">Goals</button>
+    <button class="tab" onclick="showPage('settings',this)">Settings</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="metric-grid" id="metrics"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.875rem" class="dash-grid">
+      <div>
+        <div class="card">
+          <div class="card-title">Upcoming interest payments — next 12 months (net)</div>
+          <div id="payments-list"></div>
+          <div class="note" id="deduction-note"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Portfolio rate breakdown</div>
+          <div id="rate-breakdown"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">LuSE stocks summary</div>
+          <div id="stock-summary"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-title">Goal progress</div>
+          <div id="goal-progress"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Financial independence</div>
+          <div id="fi-estimate"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Investment growth</div>
+      <div class="tog-wrap">
+        <button class="tog active" id="tog-monthly" onclick="setGrowthView('monthly')">Monthly</button>
+        <button class="tog" id="tog-yearly" onclick="setGrowthView('yearly')">Yearly</button>
+      </div>
+      <div class="legend">
+        <span style="display:flex;align-items:center;gap:4px"><span class="leg-sq" style="background:var(--blue)"></span>Total portfolio</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="leg-dash"></span>Net returns</span>
+      </div>
+      <div style="position:relative;width:100%;height:230px">
+        <canvas id="growthChart" role="img" aria-label="Investment growth chart showing portfolio value and net returns">Investment growth over time.</canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Monthly invested — <span id="chart-year"></span></div>
+      <div class="legend">
+        <span style="display:flex;align-items:center;gap:4px"><span class="leg-sq" style="background:var(--blue)"></span>Bonds</span>
+        <span style="display:flex;align-items:center;gap:4px"><span class="leg-sq" style="background:var(--green)"></span>Stocks</span>
+      </div>
+      <div style="position:relative;width:100%;height:200px">
+        <canvas id="monthlyChart" role="img" aria-label="Monthly invested amounts this year by bonds and stocks">Monthly invested amounts this year.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BONDS -->
+  <div id="page-bonds" class="page">
+    <div class="sh">Add a bond investment</div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="fg"><label>Investment amount (ZMW)</label><input type="number" id="b-amount" placeholder="50000" min="0"></div>
+        <div class="fg"><label>Annual interest rate (%)</label><input type="number" id="b-rate" placeholder="24" min="0" max="100" step="0.1"></div>
+        <div class="fg"><label>Monthly contribution (ZMW)</label><input type="number" id="b-monthly" placeholder="5000" min="0"></div>
+        <div class="fg"><label>Start date</label><input type="date" id="b-date"></div>
+        <div class="fg"><label>Bond name / reference</label><input type="text" id="b-name" placeholder="GRZ 5yr Bond"></div>
+        <div class="fg"><label>Tenor (years)</label><input type="number" id="b-tenor" placeholder="5" min="1" max="30"></div>
+      </div>
+      <button class="btn btn-p" onclick="addBond()">Add bond</button>
+    </div>
+    <div id="bond-list"></div>
+  </div>
+
+  <!-- STOCKS -->
+  <div id="page-stocks" class="page">
+    <div class="sh">Add a LuSE stock holding</div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="fg"><label>Company / ticker</label><input type="text" id="s-name" placeholder="ZANACO, ZCCM-IH, Airtel..."></div>
+        <div class="fg"><label>Number of shares</label><input type="number" id="s-shares" placeholder="1000" min="0"></div>
+        <div class="fg"><label>Purchase price per share (ZMW)</label><input type="number" id="s-buy" placeholder="12.50" min="0" step="0.01"></div>
+        <div class="fg"><label>Current price per share (ZMW)</label><input type="number" id="s-current" placeholder="15.00" min="0" step="0.01"></div>
+        <div class="fg"><label>Annual dividend per share (ZMW)</label><input type="number" id="s-div" placeholder="0.80" min="0" step="0.01"></div>
+        <div class="fg"><label>Purchase date</label><input type="date" id="s-date"></div>
+      </div>
+      <button class="btn btn-p" onclick="addStock()">Add stock</button>
+    </div>
+    <div id="stock-list"></div>
+  </div>
+
+  <!-- GOALS -->
+  <div id="page-goals" class="page">
+    <div class="sh">Set a financial goal</div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="fg"><label>Goal name</label><input type="text" id="g-name" placeholder="Retirement fund"></div>
+        <div class="fg"><label>Target amount (ZMW)</label><input type="number" id="g-target" placeholder="5000000" min="0"></div>
+        <div class="fg"><label>Target date</label><input type="date" id="g-date"></div>
+        <div class="fg"><label>Current amount saved (ZMW)</label><input type="number" id="g-current" placeholder="500000" min="0"></div>
+      </div>
+      <button class="btn btn-p" onclick="addGoal()">Add goal</button>
+    </div>
+    <div id="goal-list"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="page-settings" class="page">
+    <div class="sh">Tracker settings</div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="fg"><label>Financial independence target (ZMW total)</label><input type="number" id="s-fi" placeholder="5000000" min="0" oninput="saveSettings()"></div>
+        <div class="fg"><label>Default bond rate (%)</label><input type="number" id="s-rate" placeholder="24" step="0.1" min="0" oninput="saveSettings()"></div>
+        <div class="fg"><label>Withholding tax (%)</label><input type="number" id="s-wht" placeholder="20" min="0" max="100" step="0.1" oninput="saveSettings()"></div>
+        <div class="fg"><label>Handling fee (%)</label><input type="number" id="s-fee" placeholder="1" min="0" max="100" step="0.1" oninput="saveSettings()"></div>
+      </div>
+      <p class="note">FI is reached when your total portfolio value hits the target. Net factor: <span id="net-factor"></span> of gross.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">Reset data</div>
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:.75rem">Clear all bonds, stocks and goals. This cannot be undone.</p>
+      <button class="btn btn-danger" onclick="resetAll()">Reset all data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { bonds:[], stocks:[], goals:[], settings:{ fiTarget:5000000, defaultRate:24, wht:20, fee:1 } };
+let growthCI = null, monthlyCI = null, growthView = 'monthly';
+
+function load() {
+  try { const s = localStorage.getItem('zmw_tracker'); if (s) state = JSON.parse(s); } catch(e) {}
+  const bd = document.getElementById('b-date'); if (bd) bd.value = today();
+  const sd = document.getElementById('s-date'); if (sd) sd.value = today();
+  syncSettings(); renderAll();
+}
+function save() { try { localStorage.setItem('zmw_tracker', JSON.stringify(state)); } catch(e) {} }
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmt(n) { return 'ZMW ' + Math.round(n).toLocaleString(); }
+function fmtS(n) { if (Math.abs(n)>=1e6) return 'ZMW '+((n/1e6).toFixed(2))+'M'; if (Math.abs(n)>=1000) return 'ZMW '+Math.round(n/1000)+'K'; return fmt(n); }
+function netFactor() { return (1 - state.settings.wht/100) * (1 - state.settings.fee/100); }
+
+function syncSettings() {
+  const map = { 's-fi': 'fiTarget', 's-rate': 'defaultRate', 's-wht': 'wht', 's-fee': 'fee' };
+  Object.entries(map).forEach(([id, key]) => { const el = document.getElementById(id); if (el) el.value = state.settings[key]; });
+  const nf = document.getElementById('net-factor');
+  if (nf) nf.textContent = (netFactor()*100).toFixed(1) + '%';
+}
+function saveSettings() {
+  state.settings.fiTarget = parseFloat(document.getElementById('s-fi').value)||5000000;
+  state.settings.defaultRate = parseFloat(document.getElementById('s-rate').value)||24;
+  state.settings.wht = parseFloat(document.getElementById('s-wht').value)||20;
+  state.settings.fee = parseFloat(document.getElementById('s-fee').value)||1;
+  syncSettings(); save(); renderDashboard();
+}
+
+function showPage(p, btn) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (p === 'dashboard') renderDashboard();
+}
+
+function setGrowthView(v) {
+  growthView = v;
+  document.getElementById('tog-monthly').classList.toggle('active', v==='monthly');
+  document.getElementById('tog-yearly').classList.toggle('active', v==='yearly');
+  renderGrowthChart();
+}
+
+function addBond() {
+  const amount = parseFloat(document.getElementById('b-amount').value)||0;
+  if (!amount) { alert('Enter an investment amount'); return; }
+  const rate = parseFloat(document.getElementById('b-rate').value)||state.settings.defaultRate;
+  const monthly = parseFloat(document.getElementById('b-monthly').value)||0;
+  const date = document.getElementById('b-date').value||today();
+  const name = document.getElementById('b-name').value||'GRZ Bond';
+  const tenor = parseFloat(document.getElementById('b-tenor').value)||5;
+  state.bonds.push({ id:Date.now(), amount, rate, monthly, date, name, tenor });
+  save(); renderAll();
+  ['b-amount','b-name','b-monthly'].forEach(id => { document.getElementById(id).value = ''; });
+}
+function removeBond(id) { state.bonds = state.bonds.filter(b => b.id !== id); save(); renderAll(); }
+
+function addStock() {
+  const name = document.getElementById('s-name').value||'Stock';
+  const shares = parseFloat(document.getElementById('s-shares').value)||0;
+  const buyPrice = parseFloat(document.getElementById('s-buy').value)||0;
+  if (!shares||!buyPrice) { alert('Enter shares and purchase price'); return; }
+  const currentPrice = parseFloat(document.getElementById('s-current').value)||buyPrice;
+  const divPerShare = parseFloat(document.getElementById('s-div').value)||0;
+  const date = document.getElementById('s-date').value||today();
+  state.stocks.push({ id:Date.now(), name, shares, buyPrice, currentPrice, divPerShare, date });
+  save(); renderAll();
+  ['s-name','s-shares','s-buy','s-current','s-div'].forEach(id => { document.getElementById(id).value = ''; });
+}
+function removeStock(id) { state.stocks = state.stocks.filter(s => s.id !== id); save(); renderAll(); }
+
+function addGoal() {
+  const name = document.getElementById('g-name').value||'My goal';
+  const target = parseFloat(document.getElementById('g-target').value)||0;
+  if (!target) { alert('Enter a target amount'); return; }
+  const date = document.getElementById('g-date').value;
+  const current = parseFloat(document.getElementById('g-current').value)||0;
+  state.goals.push({ id:Date.now(), name, target, date, current });
+  save(); renderAll();
+  ['g-name','g-target','g-date','g-current'].forEach(id => { document.getElementById(id).value = ''; });
+}
+function removeGoal(id) { state.goals = state.goals.filter(g => g.id !== id); save(); renderAll(); }
+
+function getTotalBondsInvested() { return state.bonds.reduce((s,b) => s+b.amount, 0); }
+function getTotalStocksValue() { return state.stocks.reduce((s,st) => s+(st.shares*st.currentPrice), 0); }
+function getTotalStocksCost() { return state.stocks.reduce((s,st) => s+(st.shares*st.buyPrice), 0); }
+function getTotalPortfolio() { return getTotalBondsInvested() + getTotalStocksValue(); }
+function getGrossYearlyBondInterest() { return state.bonds.reduce((s,b) => s+(b.amount*b.rate/100), 0); }
+function getNetYearlyBondInterest() { return getGrossYearlyBondInterest() * netFactor(); }
+function getNetYearlyDividends() { return state.stocks.reduce((s,st) => s+(st.shares*st.divPerShare), 0) * netFactor(); }
+function getMonthlyContrib() { return state.bonds.reduce((s,b) => s+b.monthly, 0); }
+function getWeightedRate() {
+  const total = getTotalBondsInvested(); if (!total) return 0;
+  return state.bonds.reduce((s,b) => s+(b.amount/total*b.rate), 0);
+}
+
+function getUpcomingPayments() {
+  const now = new Date(); const cutoff = new Date(now); cutoff.setMonth(cutoff.getMonth()+12);
+  const payments = []; const nf = netFactor();
+  state.bonds.forEach(b => {
+    const start = new Date(b.date);
+    const grossSemi = (b.amount*b.rate/100)/2;
+    for (let i=1; i<=20; i++) {
+      const payDate = new Date(start); payDate.setMonth(payDate.getMonth()+i*6);
+      if (payDate > now && payDate <= cutoff) {
+        payments.push({ name:b.name, date:payDate, gross:grossSemi, net:grossSemi*nf, daysAway:Math.round((payDate-now)/864e5) });
+      }
+    }
+  });
+  return payments.sort((a,b) => a.date - b.date);
+}
+
+function getGoalStatus(g) {
+  const total = getTotalPortfolio() + g.current;
+  const pct = Math.min(100, Math.round(total/g.target*100));
+  const diff = total - g.target;
+  let pctTime = 50;
+  if (g.date) {
+    const now=new Date(), start=new Date(state.bonds[0]?.date||now), end=new Date(g.date);
+    pctTime = Math.min(100, Math.round(Math.max(0,(now-start)/(864e5)) / Math.max(1,(end-start)/(864e5)) * 100));
+  }
+  return { pct, diff, ahead: pct >= pctTime };
+}
+
+function getFIEstimate() {
+  const portfolio = getTotalPortfolio();
+  const fiTarget = state.settings.fiTarget;
+  const rate = getWeightedRate()/100||0.24;
+  const nf = netFactor();
+  const monthly = getMonthlyContrib();
+  const pct = Math.min(100, Math.round(portfolio/fiTarget*100));
+  if (portfolio >= fiTarget) return { years:0, pct:100 };
+  let principal = portfolio; let years = 0;
+  while (years < 80) {
+    if (principal >= fiTarget) break;
+    principal += monthly*12 + principal*rate*nf*0.5 + getTotalStocksValue()*0.05;
+    years++;
+  }
+  return { years, date: new Date().getFullYear()+years, pct };
+}
+
+function getGrowthData() {
+  const now = new Date(); const yr = now.getFullYear();
+  const rate = getWeightedRate()/100||0.24;
+  const nf = netFactor(); const monthly = getMonthlyContrib();
+  if (growthView === 'monthly') {
+    const labels=[]; const portfolio=[]; const returns=[];
+    let principal = getTotalBondsInvested(); const stockVal = getTotalStocksValue();
+    for (let m=0; m<12; m++) {
+      labels.push(new Date(yr,m,1).toLocaleDateString('en-ZM',{month:'short'}));
+      const mPort = principal + stockVal + (monthly*m);
+      portfolio.push(Math.round(mPort));
+      returns.push(Math.round(mPort*rate*nf/12));
+      principal += monthly + (principal*rate*nf/12)*0.3;
+    }
+    return { labels, portfolio, returns };
+  } else {
+    const labels=[]; const portfolio=[]; const returns=[];
+    let principal = getTotalBondsInvested(); const stockVal = getTotalStocksValue();
+    for (let y=0; y<=10; y++) {
+      labels.push(yr+y);
+      const yPort = principal + stockVal;
+      portfolio.push(Math.round(yPort));
+      returns.push(Math.round(yPort*rate*nf));
+      principal += monthly*12 + (principal*rate*nf)*0.5;
+    }
+    return { labels, portfolio, returns };
+  }
+}
+
+function getMonthlyInvested() {
+  const now = new Date(); const yr = now.getFullYear();
+  const bonds = Array(12).fill(0); const stocks = Array(12).fill(0);
+  state.bonds.forEach(b => {
+    const d = new Date(b.date);
+    if (d.getFullYear()===yr) bonds[d.getMonth()] += b.amount;
+    if (b.monthly > 0) {
+      for (let m=0; m<12; m++) {
+        const md = new Date(yr,m,1);
+        if (md >= new Date(b.date) && md <= now) bonds[m] += b.monthly;
+      }
+    }
+  });
+  state.stocks.forEach(st => {
+    const d = new Date(st.date);
+    if (d.getFullYear()===yr) stocks[d.getMonth()] += st.shares*st.buyPrice;
+  });
+  return { bonds, stocks };
+}
+
+const yFmt = v => { if (Math.abs(v)>=1e6) return (v/1e6).toFixed(1)+'M'; if (Math.abs(v)>=1000) return Math.round(v/1000)+'K'; return v; };
+
+function renderDashboard() {
+  const bi=getTotalBondsInvested(), sv=getTotalStocksValue(), sc=getTotalStocksCost();
+  const port=getTotalPortfolio(), netYearly=getNetYearlyBondInterest()+getNetYearlyDividends();
+  const monthlyPassive=Math.round(netYearly/12), wRate=getWeightedRate();
+  const stockGain=sv-sc, stockGainPct=sc>0?Math.round(stockGain/sc*100):0;
+
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total portfolio</div><div class="metric-value">${fmtS(port)}</div></div>
+    <div class="metric"><div class="metric-label">Bond principal</div><div class="metric-value">${fmtS(bi)}</div></div>
+    <div class="metric"><div class="metric-label">Stocks market value</div><div class="metric-value">${fmtS(sv)}</div><div class="metric-sub" style="color:${stockGain>=0?'var(--text-success)':'var(--text-danger)'}">${stockGain>=0?'+':''}${fmtS(stockGain)} (${stockGainPct}%)</div></div>
+    <div class="metric"><div class="metric-label">Net yearly returns</div><div class="metric-value">${fmtS(netYearly)}</div></div>
+    <div class="metric"><div class="metric-label">Monthly passive</div><div class="metric-value">${fmtS(monthlyPassive)}</div></div>
+    <div class="metric"><div class="metric-label">Avg bond rate</div><div class="metric-value">${wRate.toFixed(1)}%</div></div>`;
+
+  const payments = getUpcomingPayments();
+  const pEl = document.getElementById('payments-list');
+  document.getElementById('deduction-note').textContent = `After ${state.settings.wht}% WHT + ${state.settings.fee}% fee — net factor ${(netFactor()*100).toFixed(1)}%`;
+  pEl.innerHTML = !payments.length
+    ? '<p style="font-size:12px;color:var(--text-secondary)">No payments in next 12 months</p>'
+    : payments.map(p => `<div class="p-row">
+        <div><div style="font-weight:500">${p.name}</div><span class="dchip">${p.date.toLocaleDateString('en-ZM',{day:'numeric',month:'short',year:'numeric'})} · ${p.daysAway}d</span></div>
+        <div style="text-align:right"><div style="font-weight:500;color:var(--text-success)">+${fmt(p.net)}</div><div style="font-size:11px;color:var(--text-secondary)">gross ${fmt(p.gross)}</div></div>
+      </div>`).join('');
+
+  document.getElementById('rate-breakdown').innerHTML = !state.bonds.length
+    ? '<p style="font-size:12px;color:var(--text-secondary)">No bonds added</p>'
+    : state.bonds.map(b => `<div class="row"><div class="rl">${b.name}</div>
+        <div style="display:flex;gap:6px;align-items:center"><span style="font-size:11px;color:var(--text-secondary)">${fmt(b.amount)}</span>
+        <span style="background:var(--bg-success);color:var(--text-success);font-size:11px;padding:2px 7px;border-radius:99px;font-weight:500">${b.rate}%</span></div></div>`).join('');
+
+  document.getElementById('stock-summary').innerHTML = !state.stocks.length
+    ? '<p style="font-size:12px;color:var(--text-secondary)">No stocks added</p>'
+    : state.stocks.map(st => {
+        const cost=st.shares*st.buyPrice, val=st.shares*st.currentPrice, gain=val-cost;
+        const gPct=cost>0?Math.round(gain/cost*100):0;
+        return `<div class="row"><div><div style="font-weight:500">${st.name}</div><div style="font-size:11px;color:var(--text-secondary)">${st.shares.toLocaleString()} shares</div></div>
+          <div style="text-align:right"><div style="font-weight:500">${fmt(val)}</div><div style="font-size:11px;color:${gain>=0?'var(--text-success)':'var(--text-danger)'}">${gain>=0?'+':''}${gPct}%</div></div></div>`;
+      }).join('');
+
+  document.getElementById('goal-progress').innerHTML = !state.goals.length
+    ? '<p style="font-size:12px;color:var(--text-secondary)">No goals set</p>'
+    : state.goals.map(g => {
+        const st=getGoalStatus(g);
+        const color=st.pct>=100?'var(--green)':st.ahead?'#378ADD':'#E24B4A';
+        return `<div class="pg-wrap">
+          <div class="pg-lbl"><span style="font-weight:500">${g.name}</span><span class="${st.ahead?'ahead':'behind'}">${st.pct}%</span></div>
+          <div class="pg-bg"><div class="pg-fill" style="width:${st.pct}%;background:${color}"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary);margin-top:2px">
+            <span>${fmtS(getTotalPortfolio()+g.current)} of ${fmtS(g.target)}</span>
+            <span class="${st.ahead?'ahead':'behind'}">${st.diff>=0?'+':''}${fmtS(st.diff)}</span>
+          </div></div>`;
+      }).join('');
+
+  const fi = getFIEstimate();
+  const fiTarget = state.settings.fiTarget;
+  const fiEl = document.getElementById('fi-estimate');
+  if (!fi) { fiEl.innerHTML = '<p style="font-size:12px;color:var(--text-secondary)">Add bonds and set a target in Settings</p>'; }
+  else if (fi.years === 0) { fiEl.innerHTML = `<p style="font-size:20px;font-weight:500;color:var(--text-success)">Target reached!</p><p style="font-size:12px;color:var(--text-secondary);margin-top:3px">Portfolio of ${fmtS(getTotalPortfolio())} meets ${fmtS(fiTarget)} target</p>`; }
+  else { fiEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem">
+      <div><div style="font-size:26px;font-weight:500">${fi.date}</div><div style="font-size:12px;color:var(--text-secondary)">~${fi.years} year${fi.years!==1?'s':''} away</div></div>
+      <div style="text-align:right"><div style="font-size:12px;color:var(--text-secondary)">Target</div><div style="font-size:14px;font-weight:500">${fmtS(fiTarget)}</div></div>
+    </div>
+    <div class="row"><span class="rl">Current portfolio</span><span class="rv">${fmtS(getTotalPortfolio())}</span></div>
+    <div class="row"><span class="rl">Remaining</span><span class="rv" style="color:var(--text-danger)">${fmtS(fiTarget-getTotalPortfolio())}</span></div>
+    <div style="margin-top:.625rem">
+      <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px"><span>Progress to target</span><span>${fi.pct}%</span></div>
+      <div class="pg-bg"><div class="pg-fill" style="width:${fi.pct}%;background:var(--blue)"></div></div>
+    </div>`; }
+
+  renderGrowthChart(); renderMonthlyChart();
+}
+
+function renderGrowthChart() {
+  const canvas = document.getElementById('growthChart'); if (!canvas) return;
+  const { labels, portfolio, returns } = getGrowthData();
+  if (growthCI) { growthCI.destroy(); }
+  growthCI = new Chart(canvas, { type:'bar', data:{ labels, datasets:[
+    { label:'Total portfolio', data:portfolio, backgroundColor:'rgba(50,102,173,0.75)', borderRadius:3, order:2 },
+    { label:'Net returns', data:returns, type:'line', borderColor:'#1D9E75', backgroundColor:'transparent', tension:.35, borderDash:[5,3], pointRadius:3, borderWidth:2, order:1 }
+  ]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{
+    x:{ ticks:{ font:{ size:11 }, autoSkip:false, maxRotation:0 }, grid:{ display:false } },
+    y:{ ticks:{ font:{ size:11 }, callback: yFmt }, grid:{ color:'rgba(128,128,128,.08)' } }
+  }}});
+}
+
+function renderMonthlyChart() {
+  const canvas = document.getElementById('monthlyChart'); if (!canvas) return;
+  document.getElementById('chart-year').textContent = new Date().getFullYear();
+  const { bonds, stocks } = getMonthlyInvested();
+  const labels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if (monthlyCI) { monthlyCI.destroy(); }
+  monthlyCI = new Chart(canvas, { type:'bar', data:{ labels, datasets:[
+    { label:'Bonds', data:bonds, backgroundColor:'#3266ad', borderRadius:3, stack:'a' },
+    { label:'Stocks', data:stocks, backgroundColor:'#1D9E75', borderRadius:3, stack:'a' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{
+    x:{ ticks:{ font:{ size:11 }, autoSkip:false, maxRotation:0 }, grid:{ display:false } },
+    y:{ ticks:{ font:{ size:11 }, callback: yFmt }, grid:{ color:'rgba(128,128,128,.08)' } },
+    stacked: true
+  }}});
+}
+
+function renderBondList() {
+  const el = document.getElementById('bond-list');
+  if (!state.bonds.length) { el.innerHTML = '<p style="font-size:12px;color:var(--text-secondary)">No bonds added yet</p>'; return; }
+  const nf = netFactor();
+  el.innerHTML = state.bonds.map(b => {
+    const grossSemi=Math.round(b.amount*b.rate/100/2), netSemi=Math.round(grossSemi*nf);
+    const grossYr=Math.round(b.amount*b.rate/100), netYr=Math.round(grossYr*nf);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.625rem">
+        <div><div style="font-weight:500;font-size:14px">${b.name}</div><div style="font-size:11px;color:var(--text-secondary)">Started ${new Date(b.date).toLocaleDateString('en-ZM',{month:'short',year:'numeric'})} · ${b.tenor}yr tenor</div></div>
+        <button class="remove-btn" onclick="removeBond(${b.id})">×</button>
+      </div>
+      <div class="row"><span class="rl">Principal</span><span class="rv">${fmt(b.amount)}</span></div>
+      <div class="row"><span class="rl">Rate</span><span class="rv">${b.rate}%</span></div>
+      <div class="row"><span class="rl">Monthly contribution</span><span class="rv">${fmt(b.monthly)}</span></div>
+      <div class="row"><span class="rl">Semi-annual gross / net</span><span class="rv">${fmt(grossSemi)} / <span style="color:var(--text-success)">${fmt(netSemi)}</span></span></div>
+      <div class="row"><span class="rl">Yearly gross / net</span><span class="rv">${fmt(grossYr)} / <span style="color:var(--text-success)">${fmt(netYr)}</span></span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderStockList() {
+  const el = document.getElementById('stock-list');
+  if (!state.stocks.length) { el.innerHTML = '<p style="font-size:12px;color:var(--text-secondary)">No stocks added yet</p>'; return; }
+  const nf = netFactor();
+  el.innerHTML = state.stocks.map(st => {
+    const cost=st.shares*st.buyPrice, val=st.shares*st.currentPrice, gain=val-cost;
+    const gPct=cost>0?((gain/cost)*100).toFixed(1):0;
+    const netDiv=Math.round(st.shares*st.divPerShare*nf);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.625rem">
+        <div><div style="font-weight:500;font-size:14px">${st.name}</div><div style="font-size:11px;color:var(--text-secondary)">Bought ${new Date(st.date).toLocaleDateString('en-ZM',{month:'short',year:'numeric'})}</div></div>
+        <button class="remove-btn" onclick="removeStock(${st.id})">×</button>
+      </div>
+      <div class="row"><span class="rl">Shares held</span><span class="rv">${st.shares.toLocaleString()}</span></div>
+      <div class="row"><span class="rl">Purchase price / share</span><span class="rv">${fmt(st.buyPrice)}</span></div>
+      <div class="row"><span class="rl">Current price / share</span><span class="rv">${fmt(st.currentPrice)}</span></div>
+      <div class="row"><span class="rl">Cost basis</span><span class="rv">${fmt(cost)}</span></div>
+      <div class="row"><span class="rl">Market value</span><span class="rv">${fmt(val)}</span></div>
+      <div class="row"><span class="rl">Unrealised gain / loss</span><span class="rv" style="color:${gain>=0?'var(--text-success)':'var(--text-danger)'}">${gain>=0?'+':''}${fmt(gain)} (${gPct}%)</span></div>
+      <div class="row"><span class="rl">Annual dividend (net)</span><span class="rv" style="color:var(--text-success)">${fmt(netDiv)}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderGoalList() {
+  const el = document.getElementById('goal-list');
+  if (!state.goals.length) { el.innerHTML = '<p style="font-size:12px;color:var(--text-secondary)">No goals added yet</p>'; return; }
+  el.innerHTML = state.goals.map(g => {
+    const st = getGoalStatus(g);
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.625rem">
+        <div style="font-weight:500;font-size:14px">${g.name}</div>
+        <button class="remove-btn" onclick="removeGoal(${g.id})">×</button>
+      </div>
+      <div class="row"><span class="rl">Target</span><span class="rv">${fmt(g.target)}</span></div>
+      <div class="row"><span class="rl">Saved</span><span class="rv">${fmt(g.current)}</span></div>
+      ${g.date?`<div class="row"><span class="rl">Target date</span><span class="rv">${new Date(g.date).toLocaleDateString('en-ZM',{day:'numeric',month:'short',year:'numeric'})}</span></div>`:''}
+      <div class="row"><span class="rl">Progress</span><span class="rv">${st.pct}%</span></div>
+      <div class="row"><span class="rl">${st.diff>=0?'Ahead by':'Behind by'}</span><span class="rv" style="color:${st.ahead?'var(--text-success)':'var(--text-danger)'}">${fmt(Math.abs(st.diff))}</span></div>
+      <div style="margin-top:.625rem"><div class="pg-bg"><div class="pg-fill" style="width:${st.pct}%;background:${st.ahead?'#378ADD':'#E24B4A'}"></div></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderAll() { renderDashboard(); renderBondList(); renderStockList(); renderGoalList(); }
+
+function resetAll() {
+  if (confirm('Reset all data? This cannot be undone.')) {
+    state = { bonds:[], stocks:[], goals:[], settings:{ fiTarget:5000000, defaultRate:24, wht:20, fee:1 } };
+    syncSettings(); save(); renderAll();
+  }
+}
+
+load();
+</script>
+</body>
+</html>
